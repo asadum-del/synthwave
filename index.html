@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SYNTHWAVE — AI Video Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#03040a;--panel:#080d1a;--border:rgba(0,240,255,.18);--accent:#00f0ff;--accent2:#ff00c8;--accent3:#7700ff;--text:#cce8f0;--text-dim:#4a6a78;--glow:0 0 20px rgba(0,240,255,.4),0 0 60px rgba(0,240,255,.15);--glow2:0 0 20px rgba(255,0,200,.4),0 0 60px rgba(255,0,200,.15);--success:#00ff9d;--danger:#ff3b5c;--warn:#ffb800;}
+*{margin:0;padding:0;box-sizing:border-box;}html,body{height:100%;}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;z-index:0;background:linear-gradient(rgba(0,240,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,240,255,.025) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;}
+body::after{content:'';position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse 80% 50% at 50% -10%,#0a1a3a 0%,transparent 70%);pointer-events:none;}
+.scanlines{position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.07) 2px,rgba(0,0,0,.07) 4px);}
+.page{display:none;position:relative;z-index:2;}
+.page.active{display:flex;}
+#login-page{min-height:100vh;align-items:center;justify-content:center;animation:fadeIn .7s ease;}
+.login-wrap{width:440px;}
+.login-glow-ring{position:relative;border:1px solid var(--accent);background:var(--panel);padding:52px 44px 44px;box-shadow:var(--glow),inset 0 0 80px rgba(0,240,255,.03);}
+.login-glow-ring::before,.login-glow-ring::after{content:'';position:absolute;width:24px;height:24px;border-style:solid;}
+.login-glow-ring::before{top:-1px;left:-1px;border-color:var(--accent2);border-width:2px 0 0 2px;}
+.login-glow-ring::after{bottom:-1px;right:-1px;border-color:var(--accent2);border-width:0 2px 2px 0;}
+.login-logo{text-align:center;margin-bottom:44px;}
+.login-logo h1{font-family:'Orbitron',monospace;font-size:30px;letter-spacing:7px;color:var(--accent);text-shadow:var(--glow);}
+.login-logo p{font-size:11px;letter-spacing:4px;color:var(--text-dim);margin-top:8px;font-family:'Share Tech Mono',monospace;}
+.field-wrap{margin-bottom:22px;}
+.field-label{font-size:11px;letter-spacing:3px;color:var(--accent);margin-bottom:8px;font-family:'Share Tech Mono',monospace;display:block;}
+.cyber-input{width:100%;background:#060e1a;border:1px solid rgba(0,240,255,.35);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:14px;padding:13px 16px;outline:none;transition:all .3s;letter-spacing:2px;}
+.cyber-input:focus{border-color:var(--accent2);box-shadow:0 0 0 2px rgba(255,0,200,.18);}
+.cyber-input::placeholder{color:#1e3040;}
+.btn-primary{width:100%;background:transparent;border:1px solid var(--accent);color:var(--accent);font-family:'Orbitron',monospace;font-size:12px;letter-spacing:5px;padding:15px;cursor:pointer;transition:all .3s;text-transform:uppercase;position:relative;overflow:hidden;margin-top:8px;}
+.btn-primary span{position:relative;z-index:1;}
+.btn-primary::before{content:'';position:absolute;inset:0;background:var(--accent);transform:translateX(-100%);transition:transform .35s;z-index:0;}
+.btn-primary:hover{color:var(--bg);box-shadow:var(--glow);}
+.btn-primary:hover::before{transform:translateX(0);}
+.login-error{color:var(--danger);font-size:11px;letter-spacing:2px;text-align:center;margin-top:14px;font-family:'Share Tech Mono',monospace;display:none;}
+.login-error.show{display:block;animation:shake .4s;}
+.login-hint{text-align:center;margin-top:20px;font-size:11px;color:var(--text-dim);letter-spacing:2px;font-family:'Share Tech Mono',monospace;}
+#app-page{flex-direction:column;min-height:100vh;}
+.header{display:flex;align-items:center;justify-content:space-between;padding:16px 40px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,rgba(8,13,26,.95) 0%,rgba(8,13,26,.6) 100%);position:sticky;top:0;z-index:100;backdrop-filter:blur(20px);}
+.header-logo{font-family:'Orbitron',monospace;font-size:17px;letter-spacing:5px;color:var(--accent);text-shadow:var(--glow);cursor:pointer;}
+.header-logo span{color:var(--accent2);}
+.header-nav{display:flex;gap:4px;}
+.nav-btn{background:transparent;border:1px solid transparent;color:var(--text-dim);font-family:'Rajdhani',sans-serif;font-size:13px;letter-spacing:2px;padding:8px 18px;cursor:pointer;transition:all .25s;text-transform:uppercase;}
+.nav-btn:hover,.nav-btn.active{color:var(--accent);border-color:var(--border);background:rgba(0,240,255,.04);}
+.header-right{display:flex;align-items:center;gap:14px;}
+.badge-admin{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--success);border:1px solid var(--success);padding:4px 12px;letter-spacing:2px;}
+.btn-logout{background:transparent;border:1px solid rgba(255,59,92,.4);color:rgba(255,59,92,.7);font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;padding:6px 14px;cursor:pointer;transition:all .25s;}
+.btn-logout:hover{border-color:var(--danger);color:var(--danger);}
+.main{flex:1;padding:40px;}
+.tab-content{display:none;}
+.tab-content.active{display:block;animation:fadeIn .4s ease;}
+.section-title{font-family:'Orbitron',monospace;font-size:14px;letter-spacing:5px;color:var(--accent);margin-bottom:28px;display:flex;align-items:center;gap:14px;text-transform:uppercase;}
+.section-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent);}
+.gen-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:1100px;margin:0 auto;}
+.gen-panel{background:var(--panel);border:1px solid var(--border);padding:28px;position:relative;}
+.gen-panel::before,.gen-panel::after{content:'';position:absolute;width:16px;height:16px;border-style:solid;}
+.gen-panel::before{top:-1px;left:-1px;border-color:var(--accent);border-width:1px 0 0 1px;}
+.gen-panel::after{bottom:-1px;right:-1px;border-color:var(--accent);border-width:0 1px 1px 0;}
+.gen-panel-title{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:4px;color:var(--text-dim);margin-bottom:20px;text-transform:uppercase;}
+.upload-zone{border:1px dashed rgba(0,240,255,.25);padding:40px 20px;text-align:center;cursor:pointer;transition:all .3s;position:relative;background:rgba(0,240,255,.015);}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(0,240,255,.04);}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.upload-icon{font-size:36px;margin-bottom:12px;opacity:.5;}
+.upload-text{font-size:13px;letter-spacing:2px;color:var(--text-dim);}
+.upload-text span{color:var(--accent);}
+.upload-preview{max-width:100%;max-height:160px;margin-top:16px;border:1px solid var(--border);display:none;}
+.prompt-area{width:100%;background:#060e1a;border:1px solid rgba(0,240,255,.3);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:15px;padding:14px 16px;resize:vertical;min-height:120px;outline:none;transition:all .3s;line-height:1.6;letter-spacing:.5px;}
+.prompt-area:focus{border-color:var(--accent2);box-shadow:0 0 0 2px rgba(255,0,200,.15);}
+.prompt-area::placeholder{color:#1e3040;}
+.options-row{display:flex;gap:14px;margin-top:16px;flex-wrap:wrap;}
+.opt-select{flex:1;min-width:120px;background:#060e1a;border:1px solid rgba(0,240,255,.3);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:12px;padding:10px 12px;outline:none;cursor:pointer;letter-spacing:1px;}
+.opt-select option{background:#0a1220;}
+.style-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.style-tag{border:1px solid var(--border);padding:6px 14px;font-size:11px;letter-spacing:2px;cursor:pointer;transition:all .25s;color:var(--text-dim);font-family:'Share Tech Mono',monospace;}
+.style-tag:hover,.style-tag.sel{border-color:var(--accent2);color:var(--accent2);background:rgba(255,0,200,.06);}
+.gen-btn-wrap{grid-column:1/-1;text-align:center;margin-top:8px;}
+.btn-generate{background:transparent;border:1px solid var(--accent2);color:var(--accent2);font-family:'Orbitron',monospace;font-size:13px;letter-spacing:5px;padding:18px 60px;cursor:pointer;transition:all .35s;text-transform:uppercase;position:relative;overflow:hidden;}
+.btn-generate span{position:relative;z-index:1;}
+.btn-generate::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--accent2),var(--accent3));transform:translateX(-100%);transition:transform .35s;z-index:0;}
+.btn-generate:hover{color:#fff;box-shadow:var(--glow2);}
+.btn-generate:hover::before{transform:translateX(0);}
+.btn-generate:disabled{opacity:.4;cursor:not-allowed;}
+.progress-wrap{grid-column:1/-1;background:var(--panel);border:1px solid var(--border);padding:28px;display:none;}
+.progress-wrap.show{display:block;animation:fadeIn .3s ease;}
+.progress-label{display:flex;justify-content:space-between;margin-bottom:12px;font-family:'Share Tech Mono',monospace;font-size:12px;letter-spacing:2px;}
+.progress-bar-bg{background:#0a1220;height:6px;position:relative;overflow:hidden;}
+.progress-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%;transition:width .4s;box-shadow:0 0 10px var(--accent);}
+.progress-log{margin-top:16px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-dim);height:60px;overflow-y:auto;line-height:1.8;}
+.output-wrap{grid-column:1/-1;background:var(--panel);border:1px solid var(--border);padding:28px;display:none;}
+.output-wrap.show{display:block;animation:fadeIn .5s ease;}
+.output-title{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:4px;color:var(--success);margin-bottom:20px;text-transform:uppercase;}
+.video-container{background:#000;border:1px solid var(--border);aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;max-width:700px;}
+.video-placeholder{text-align:center;color:var(--text-dim);}
+.video-placeholder .icon{font-size:48px;opacity:.3;margin-bottom:12px;}
+.video-placeholder p{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;}
+.output-actions{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;}
+.btn-action{background:transparent;border:1px solid var(--border);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;padding:10px 20px;cursor:pointer;transition:all .25s;display:inline-flex;align-items:center;gap:8px;}
+.btn-action:hover{border-color:var(--accent);color:var(--accent);}
+.btn-action.dl{border-color:rgba(0,255,157,.4);color:var(--success);}
+.btn-action.dl:hover{border-color:var(--success);box-shadow:0 0 20px rgba(0,255,157,.2);}
+.history-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;}
+.history-card{background:var(--panel);border:1px solid var(--border);overflow:hidden;cursor:pointer;transition:all .3s;position:relative;}
+.history-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:var(--glow);}
+.history-thumb{aspect-ratio:16/9;background:#060e1a;display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--text-dim);border-bottom:1px solid var(--border);}
+.history-info{padding:16px;}
+.history-info h4{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:2px;color:var(--accent);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.history-info p{font-size:12px;color:var(--text-dim);letter-spacing:1px;}
+.history-badge{position:absolute;top:10px;right:10px;font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:1px;padding:3px 8px;}
+.badge-done{background:rgba(0,255,157,.1);border:1px solid rgba(0,255,157,.4);color:var(--success);}
+.history-empty{text-align:center;padding:80px;color:var(--text-dim);grid-column:1/-1;font-family:'Share Tech Mono',monospace;font-size:13px;letter-spacing:2px;}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:800px;}
+.settings-card{background:var(--panel);border:1px solid var(--border);padding:28px;}
+.settings-card-title{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:4px;color:var(--text-dim);margin-bottom:20px;}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(0,240,255,.05);}
+.setting-row:last-child{border-bottom:none;}
+.setting-label{font-size:13px;letter-spacing:1px;color:var(--text);}
+.setting-sub{font-size:11px;color:var(--text-dim);margin-top:3px;letter-spacing:1px;}
+.toggle{width:44px;height:24px;background:#0a1220;border:1px solid var(--border);position:relative;cursor:pointer;transition:all .3s;}
+.toggle.on{background:rgba(0,240,255,.15);border-color:var(--accent);}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;background:var(--text-dim);transition:all .3s;}
+.toggle.on::after{left:23px;background:var(--accent);box-shadow:0 0 8px var(--accent);}
+.api-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(0,240,255,.05);}
+.api-row:last-child{border-bottom:none;}
+.api-name{font-family:'Share Tech Mono',monospace;font-size:13px;letter-spacing:1px;}
+.api-indicator{display:flex;align-items:center;gap:8px;font-family:'Share Tech Mono',monospace;font-size:11px;}
+.dot{width:8px;height:8px;border-radius:50%;animation:pulse 2s infinite;}
+.dot.green{background:var(--success);box-shadow:0 0 8px var(--success);}
+.dot.yellow{background:var(--warn);box-shadow:0 0 8px var(--warn);}
+.dot.red{background:var(--danger);box-shadow:0 0 8px var(--danger);}
+.footer{padding:20px 40px;border-top:1px solid var(--border);text-align:center;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--text-dim);}
+.notif{position:fixed;top:90px;right:30px;z-index:999;background:var(--panel);border:1px solid var(--success);color:var(--success);font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;padding:14px 24px;animation:slideIn .4s ease;box-shadow:0 0 20px rgba(0,255,157,.2);display:none;}
+.mode-btn-active{background:rgba(0,240,255,.08)!important;color:var(--accent)!important;}
+.tpl-tag{border:1px solid rgba(119,0,255,.35);padding:5px 12px;font-size:11px;letter-spacing:1px;cursor:pointer;transition:all .22s;color:var(--text-dim);font-family:'Share Tech Mono',monospace;background:rgba(119,0,255,.04);}
+.tpl-tag:hover{border-color:var(--accent3);color:#b060ff;background:rgba(119,0,255,.12);}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:none;}}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-8px);}75%{transform:translateX(8px);}}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:none;}}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:#060e1a;}::-webkit-scrollbar-thumb{background:rgba(0,240,255,.2);}
+@media(max-width:768px){.gen-grid,.settings-grid{grid-template-columns:1fr;}.header{padding:14px 20px;}.header-nav{display:none;}.main{padding:20px;}}
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+<div id="notification" class="notif"></div>
+
+<!-- LOGIN -->
+<div id="login-page" class="page active">
+  <div class="login-wrap">
+    <div class="login-glow-ring">
+      <div class="login-logo">
+        <h1>SYNTH<span style="color:var(--accent2)">●</span>WAVE</h1>
+        <p>// AI VIDEO GENERATION SYSTEM //</p>
+      </div>
+      <div class="field-wrap">
+        <label class="field-label">▸ ЛОГИН</label>
+        <input class="cyber-input" id="inp-user" type="text" placeholder="ВВЕДИТЕ ЛОГИН" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field-wrap">
+        <label class="field-label">▸ ПАРОЛЬ</label>
+        <input class="cyber-input" id="inp-pass" type="password" placeholder="●●●●●●●●●●●●" autocomplete="off">
+      </div>
+      <button class="btn-primary" onclick="doLogin()"><span>ВОЙТИ В СИСТЕМУ</span></button>
+      <div class="login-error" id="login-error">// ДОСТУП ЗАПРЕЩЁН — НЕВЕРНЫЕ ДАННЫЕ</div>
+      <p class="login-hint">ДОСТУП ТОЛЬКО ДЛЯ АВТОРИЗОВАННЫХ ПОЛЬЗОВАТЕЛЕЙ</p>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app-page" class="page">
+  <header class="header">
+    <div class="header-logo" onclick="switchTab('generate')">SYNTH<span>●</span>WAVE</div>
+    <nav class="header-nav">
+      <button class="nav-btn active" onclick="switchTab('generate')" id="nav-generate">⬡ ГЕНЕРАЦИЯ</button>
+      <button class="nav-btn" onclick="switchTab('history')" id="nav-history">⬡ ИСТОРИЯ</button>
+      <button class="nav-btn" onclick="switchTab('settings')" id="nav-settings">⬡ НАСТРОЙКИ</button>
+    </nav>
+    <div class="header-right">
+      <span class="badge-admin">◈ ADMIN: UAU</span>
+      <button class="btn-logout" onclick="doLogout()">ВЫХОД</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- GENERATE -->
+    <div class="tab-content active" id="tab-generate">
+      <div class="section-title">⬡ СОЗДАНИЕ ВИДЕО</div>
+      <div class="gen-grid">
+
+        <!-- MODE SWITCHER -->
+        <div style="grid-column:1/-1;display:flex;gap:0;border:1px solid var(--border);">
+          <button id="mode-photo" onclick="setMode('photo')" style="flex:1;padding:13px;background:rgba(0,240,255,.08);border:none;color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:3px;cursor:pointer;transition:all .25s;">📷 ФОТО → ВИДЕО</button>
+          <button id="mode-text" onclick="setMode('text')" style="flex:1;padding:13px;background:transparent;border:none;color:var(--text-dim);font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:3px;cursor:pointer;transition:all .25s;border-left:1px solid var(--border);">✍️ ТЕКСТ → ВИДЕО</button>
+          <button id="mode-both" onclick="setMode('both')" style="flex:1;padding:13px;background:transparent;border:none;color:var(--text-dim);font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:3px;cursor:pointer;transition:all .25s;border-left:1px solid var(--border);">⚡ ФОТО + ТЕКСТ</button>
+        </div>
+
+        <!-- PHOTO -->
+        <div class="gen-panel" id="photo-panel">
+          <div class="gen-panel-title">◈ ЗАГРУЗКА ИЗОБРАЖЕНИЯ</div>
+          <div class="upload-zone" id="upload-zone" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleDrop(event)">
+            <input type="file" id="file-input" accept="image/*" onchange="handleFile(event)">
+            <div class="upload-icon">⬡</div>
+            <div class="upload-text">Перетащите фото или <span>нажмите для выбора</span></div>
+            <div style="font-size:11px;color:var(--text-dim);margin-top:8px;letter-spacing:1px;">JPG · PNG · WEBP · GIF</div>
+            <img class="upload-preview" id="upload-preview" alt="preview">
+          </div>
+          <div style="margin-top:12px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-dim);letter-spacing:1px;" id="file-name">// ФАЙЛ НЕ ВЫБРАН</div>
+        </div>
+
+        <!-- PROMPT PANEL (text mode + both mode) -->
+        <div class="gen-panel" id="prompt-panel" style="display:none;">
+          <div class="gen-panel-title">◈ ТЕКСТОВЫЙ ПРОМПТ</div>
+
+          <!-- QUICK TEMPLATES -->
+          <div style="margin-bottom:14px;">
+            <div style="font-size:10px;letter-spacing:3px;color:var(--accent2);margin-bottom:8px;font-family:'Share Tech Mono',monospace;">▸ БЫСТРЫЕ ШАБЛОНЫ</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;" id="tpl-tags">
+              <div class="tpl-tag" onclick="useTemplate(this)">🌆 Ночной город</div>
+              <div class="tpl-tag" onclick="useTemplate(this)">🌊 Океанские волны</div>
+              <div class="tpl-tag" onclick="useTemplate(this)">🚀 Космос</div>
+              <div class="tpl-tag" onclick="useTemplate(this)">🔥 Огненный вихрь</div>
+              <div class="tpl-tag" onclick="useTemplate(this)">🌸 Сакура</div>
+              <div class="tpl-tag" onclick="useTemplate(this)">⚡ Молния</div>
+              <div class="tpl-tag" onclick="useTemplate(this)">🤖 Робот</div>
+              <div class="tpl-tag" onclick="useTemplate(this)">🏔️ Горы</div>
+            </div>
+          </div>
+
+          <!-- MAIN PROMPT -->
+          <div style="font-size:10px;letter-spacing:3px;color:var(--accent);margin-bottom:8px;font-family:'Share Tech Mono',monospace;">▸ ОПИСАНИЕ СЦЕНЫ</div>
+          <textarea class="prompt-area" id="prompt-input" placeholder="Опишите видео максимально подробно...&#10;&#10;Например: Футуристический мегаполис 2087 года, вид сверху, неоновые огни пурпурного и голубого цвета отражаются в мокром асфальте, дождь, летающие машины, кинематографичный стиль, 8K, высокая детализация..."></textarea>
+
+          <!-- CHAR COUNTER -->
+          <div style="display:flex;justify-content:space-between;margin-top:6px;align-items:center;">
+            <span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-dim);" id="char-count">0 / 500</span>
+            <div style="display:flex;gap:8px;">
+              <button onclick="enhancePrompt()" style="background:rgba(0,240,255,.06);border:1px solid rgba(0,240,255,.3);color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;padding:5px 12px;cursor:pointer;transition:all .25s;" onmouseover="this.style.background='rgba(0,240,255,.14)'" onmouseout="this.style.background='rgba(0,240,255,.06)'">✦ УЛУЧШИТЬ</button>
+              <button onclick="document.getElementById('prompt-input').value='';updateCharCount()" style="background:transparent;border:none;color:var(--text-dim);font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;cursor:pointer;">✕ ОЧИСТИТЬ</button>
+            </div>
+          </div>
+
+          <!-- NEGATIVE PROMPT -->
+          <div style="margin-top:16px;">
+            <div style="font-size:10px;letter-spacing:3px;color:var(--danger);margin-bottom:8px;font-family:'Share Tech Mono',monospace;">▸ НЕГАТИВНЫЙ ПРОМПТ <span style="color:var(--text-dim);font-size:9px;">(ЧТО ИСКЛЮЧИТЬ)</span></div>
+            <textarea class="prompt-area" id="negative-prompt" style="min-height:60px;border-color:rgba(255,59,92,.2);" placeholder="blur, low quality, distorted, watermark, text..."></textarea>
+          </div>
+
+          <!-- CAMERA & MOOD -->
+          <div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div>
+              <div style="font-size:10px;letter-spacing:3px;color:var(--accent);margin-bottom:6px;font-family:'Share Tech Mono',monospace;">▸ КАМЕРА</div>
+              <select class="opt-select" id="opt-camera" style="width:100%;">
+                <option value="">АВТО</option>
+                <option value="aerial">АЭРОСЪЁМКА</option>
+                <option value="closeup">КРУПНЫЙ ПЛАН</option>
+                <option value="wide">ШИРОКИЙ ПЛАН</option>
+                <option value="tracking">ТРЕКИНГ-ШОТ</option>
+                <option value="dolly">DOLLY ZOOM</option>
+                <option value="handheld">С РУКИ</option>
+                <option value="timelapse">ТАЙМЛАПС</option>
+              </select>
+            </div>
+            <div>
+              <div style="font-size:10px;letter-spacing:3px;color:var(--accent);margin-bottom:6px;font-family:'Share Tech Mono',monospace;">▸ НАСТРОЕНИЕ</div>
+              <select class="opt-select" id="opt-mood" style="width:100%;">
+                <option value="">АВТО</option>
+                <option value="epic">ЭПИЧНО</option>
+                <option value="dreamy">МЕЧТАТЕЛЬНО</option>
+                <option value="dark">МРАЧНО</option>
+                <option value="peaceful">УМИРОТВОРЁННО</option>
+                <option value="intense">НАПРЯЖЁННО</option>
+                <option value="romantic">РОМАНТИЧНО</option>
+                <option value="mysterious">ТАИНСТВЕННО</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- STYLE TAGS -->
+          <div style="margin-top:16px;">
+            <div style="font-size:10px;letter-spacing:3px;color:var(--accent);margin-bottom:8px;font-family:'Share Tech Mono',monospace;">▸ ВИЗУАЛЬНЫЙ СТИЛЬ</div>
+            <div class="style-tags">
+              <div class="style-tag" onclick="toggleStyle(this)">CINEMATIC</div>
+              <div class="style-tag sel" onclick="toggleStyle(this)">CYBERPUNK</div>
+              <div class="style-tag" onclick="toggleStyle(this)">ANIME</div>
+              <div class="style-tag" onclick="toggleStyle(this)">REALISTIC</div>
+              <div class="style-tag" onclick="toggleStyle(this)">FANTASY</div>
+              <div class="style-tag" onclick="toggleStyle(this)">HORROR</div>
+              <div class="style-tag" onclick="toggleStyle(this)">ABSTRACT</div>
+              <div class="style-tag" onclick="toggleStyle(this)">RETRO</div>
+              <div class="style-tag" onclick="toggleStyle(this)">NOIR</div>
+              <div class="style-tag" onclick="toggleStyle(this)">WATERCOLOR</div>
+              <div class="style-tag" onclick="toggleStyle(this)">3D RENDER</div>
+              <div class="style-tag" onclick="toggleStyle(this)">NEON</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- OPTIONS -->
+        <div class="gen-panel" style="grid-column:1/-1;">
+          <div class="gen-panel-title">◈ ПАРАМЕТРЫ ГЕНЕРАЦИИ</div>
+          <div class="options-row">
+            <div style="flex:1;min-width:140px;">
+              <div style="font-size:10px;letter-spacing:3px;color:var(--accent);margin-bottom:6px;font-family:'Share Tech Mono',monospace;">ДЛИТЕЛЬНОСТЬ</div>
+              <select class="opt-select" id="opt-duration"><option value="3">3 СЕК</option><option value="5" selected>5 СЕК</option><option value="10">10 СЕК</option><option value="15">15 СЕК</option></select>
+            </div>
+            <div style="flex:1;min-width:140px;">
+              <div style="font-size:10px;letter-spacing:3px;color:var(--accent);margin-bottom:6px;font-family:'Share Tech Mono',monospace;">РАЗРЕШЕНИЕ</div>
+              <select class="opt-select" id="opt-res"><option value="720p">720p HD</option><option value="1080p" selected>1080p FHD</option><option value="4k">4K UHD</option></select>
+            </div>
+            <div style="flex:1;min-width:120px;">
+              <div style="font-size:10px;letter-spacing:3px;color:var(--accent);margin-bottom:6px;font-family:'Share Tech Mono',monospace;">FPS</div>
+              <select class="opt-select" id="opt-fps"><option value="24">24 FPS</option><option value="30" selected>30 FPS</option><option value="60">60 FPS</option></select>
+            </div>
+            <div style="flex:1;min-width:160px;">
+              <div style="font-size:10px;letter-spacing:3px;color:var(--accent);margin-bottom:6px;font-family:'Share Tech Mono',monospace;">МОДЕЛЬ AI</div>
+              <select class="opt-select" id="opt-model" onchange="document.getElementById('model-display').textContent=this.options[this.selectedIndex].text">
+                <option value="kling" selected>Kling AI 1.6</option>
+                <option value="runway">Runway Gen-4</option>
+                <option value="pika">Pika Labs 2.0</option>
+                <option value="sora">Sora (OpenAI)</option>
+              </select>
+            </div>
+            <div style="flex:1;min-width:140px;">
+              <div style="font-size:10px;letter-spacing:3px;color:var(--accent);margin-bottom:6px;font-family:'Share Tech Mono',monospace;">ДВИЖЕНИЕ</div>
+              <select class="opt-select" id="opt-motion"><option value="slow">МЕДЛЕННО</option><option value="normal" selected>НОРМАЛЬНО</option><option value="fast">БЫСТРО</option><option value="dynamic">ДИНАМИЧНО</option></select>
+            </div>
+          </div>
+          <div style="margin-top:16px;display:flex;gap:10px;align-items:flex-end;">
+            <div>
+              <div style="font-size:10px;letter-spacing:3px;color:var(--accent);margin-bottom:6px;font-family:'Share Tech Mono',monospace;">SEED</div>
+              <input class="cyber-input" id="opt-seed" type="number" placeholder="АВТО" style="max-width:180px;padding:10px 14px;">
+            </div>
+            <button onclick="document.getElementById('opt-seed').value=Math.floor(Math.random()*99999999)" style="background:transparent;border:1px solid var(--border);color:var(--text-dim);font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;padding:10px 16px;cursor:pointer;margin-bottom:0;transition:all .25s;white-space:nowrap;" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-dim)'">↺ RANDOM</button>
+          </div>
+        </div>
+
+        <!-- GEN BUTTON -->
+        <div class="gen-btn-wrap">
+          <button class="btn-generate" id="gen-btn" onclick="startGeneration()"><span>⚡ ГЕНЕРИРОВАТЬ ВИДЕО</span></button>
+          <div style="margin-top:14px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-dim);letter-spacing:2px;">
+            МОДЕЛЬ: <span id="model-display" style="color:var(--accent);">Kling AI 1.6</span> &nbsp;|&nbsp; РЕЖИМ: <span id="mode-display" style="color:var(--accent2);">ФОТО → ВИДЕО</span>
+          </div>
+        </div>
+
+        <!-- PROGRESS -->
+        <div class="progress-wrap" id="progress-wrap">
+          <div class="progress-label">
+            <span id="progress-status" style="color:var(--accent);font-size:12px;letter-spacing:2px;">ИНИЦИАЛИЗАЦИЯ...</span>
+            <span id="progress-pct" style="color:var(--accent2);">0%</span>
+          </div>
+          <div class="progress-bar-bg"><div class="progress-bar" id="progress-bar"></div></div>
+          <div class="progress-log" id="progress-log"></div>
+        </div>
+
+        <!-- OUTPUT -->
+        <div class="output-wrap" id="output-wrap">
+          <div class="output-title">✓ ВИДЕО ГОТОВО</div>
+          <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;">
+            <div class="video-container" id="video-container" style="flex:2;min-width:280px;">
+              <div class="video-placeholder" id="vid-placeholder">
+                <div class="icon">▶</div>
+                <p>ВИДЕО СГЕНЕРИРОВАНО</p>
+                <p style="margin-top:8px;font-size:9px;opacity:.5;">Скачайте файл ниже</p>
+              </div>
+            </div>
+            <div style="flex:1;min-width:180px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-dim);letter-spacing:1px;line-height:2.2;" id="vid-meta"></div>
+          </div>
+          <div class="output-actions" id="output-actions"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="tab-content" id="tab-history">
+      <div class="section-title">⬡ ИСТОРИЯ ГЕНЕРАЦИЙ</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-dim);letter-spacing:2px;" id="history-count">// ЗАГРУЗКА...</div>
+        <button onclick="clearHistory()" style="background:transparent;border:1px solid rgba(255,59,92,.3);color:rgba(255,59,92,.6);font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;padding:8px 16px;cursor:pointer;transition:all .25s;" onmouseover="this.style.borderColor='var(--danger)';this.style.color='var(--danger)'" onmouseout="this.style.borderColor='rgba(255,59,92,.3)';this.style.color='rgba(255,59,92,.6)'">✕ ОЧИСТИТЬ ВСЁ</button>
+      </div>
+      <div class="history-grid" id="history-grid"></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="tab-content" id="tab-settings">
+      <div class="section-title">⬡ НАСТРОЙКИ СИСТЕМЫ</div>
+      <div class="settings-grid">
+        <div class="settings-card">
+          <div class="settings-card-title">◈ АККАУНТ</div>
+          <div class="setting-row"><div><div class="setting-label">ПОЛЬЗОВАТЕЛЬ</div><div class="setting-sub">Роль: Администратор</div></div><span style="font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--accent);">UAU</span></div>
+          <div class="setting-row"><div><div class="setting-label">ЛИЦЕНЗИЯ</div><div class="setting-sub">Единственный пользователь</div></div><span style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--success);border:1px solid rgba(0,255,157,.3);padding:3px 10px;">АКТИВНА</span></div>
+          <div class="setting-row"><div><div class="setting-label">СЕССИЙ ВСЕГО</div></div><span style="font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--text);" id="stat-sessions">0</span></div>
+          <div class="setting-row"><div><div class="setting-label">ВИДЕО СОЗДАНО</div></div><span style="font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--accent2);" id="stat-videos">0</span></div>
+        </div>
+        <div class="settings-card">
+          <div class="settings-card-title">◈ ИНТЕРФЕЙС</div>
+          <div class="setting-row"><div><div class="setting-label">СКАНЛАЙНЫ</div><div class="setting-sub">Ретро-эффект экрана</div></div><div class="toggle on" id="toggle-scan" onclick="toggleSetting('scan')"></div></div>
+          <div class="setting-row"><div><div class="setting-label">АВТО-СКАЧИВАНИЕ</div><div class="setting-sub">После генерации</div></div><div class="toggle" id="toggle-autodl" onclick="toggleSetting('autodl')"></div></div>
+          <div class="setting-row"><div><div class="setting-label">УВЕДОМЛЕНИЯ</div><div class="setting-sub">Алерты и статусы</div></div><div class="toggle on" id="toggle-notif" onclick="toggleSetting('notif')"></div></div>
+        </div>
+        <div class="settings-card" style="grid-column:1/-1;">
+          <div class="settings-card-title">◈ СТАТУС AI МОДЕЛЕЙ</div>
+          <div class="api-row"><span class="api-name">Runway Gen-3 Alpha Turbo</span><div class="api-indicator"><div class="dot green"></div><span style="color:var(--success);">✓ ПОДКЛЮЧЕНО — РЕАЛЬНЫЙ РЕЖИМ</span></div></div>
+          <div class="api-row"><span class="api-name">Runway Gen-3 Alpha</span><div class="api-indicator"><div class="dot green"></div><span style="color:var(--success);">✓ АКТИВНА</span></div></div>
+          <div class="api-row"><span class="api-name">Pika Labs 2.0</span><div class="api-indicator"><div class="dot yellow"></div><span style="color:var(--warn);">НЕ ПОДКЛЮЧЕНО</span></div></div>
+          <div class="api-row"><span class="api-name">Sora (OpenAI)</span><div class="api-indicator"><div class="dot red"></div><span style="color:var(--danger);">НЕ ПОДКЛЮЧЕНО</span></div></div>
+        </div>
+        <div class="settings-card" style="grid-column:1/-1;">
+          <div class="settings-card-title">◈ RUNWAY ML API</div>
+          <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-dim);line-height:2.4;letter-spacing:1px;">
+            <span style="color:var(--success);">✓ РЕАЛЬНАЯ ГЕНЕРАЦИЯ АКТИВНА</span><br>
+            ПРОВАЙДЕР: <span style="color:var(--accent);">Runway ML</span> · <span style="color:var(--text-dim);">api.dev.runwayml.com</span><br>
+            МОДЕЛЬ: <span style="color:var(--accent2);">Gen-3 Alpha Turbo</span><br>
+            ПОДДЕРЖКА: <span style="color:var(--text);">Text→Video · Image→Video · Image+Text→Video</span><br>
+            ДЛИТЕЛЬНОСТЬ: <span style="color:var(--text);">5 сек / 10 сек</span><br>
+            РАЗРЕШЕНИЕ: <span style="color:var(--text);">1280×768 (Landscape) · 768×1280 (Portrait)</span><br>
+            <span style="color:var(--accent);margin-top:4px;display:inline-block;">API KEY: <span style="color:var(--text-dim);font-size:10px;">key_1907...cd6b ●●●●●●●●●●</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">SYNTHWAVE AI STUDIO &nbsp;·&nbsp; ADMIN PANEL &nbsp;·&nbsp; v2.4.1 &nbsp;·&nbsp; <span style="color:var(--accent);" id="clock-footer"></span></footer>
+</div>
+
+<script>
+const CRED={user:'UAU',pass:'120710200401As'};
+let history=JSON.parse(localStorage.getItem('sw_history')||'[]');
+let settings=JSON.parse(localStorage.getItem('sw_settings')||'{"scan":true,"autodl":false,"notif":true}');
+let stats=JSON.parse(localStorage.getItem('sw_stats')||'{"sessions":0,"videos":0}');
+let currentMode='photo',currentFile=null,genRunning=false;
+
+function doLogin(){
+  const u=document.getElementById('inp-user').value.trim();
+  const p=document.getElementById('inp-pass').value;
+  const err=document.getElementById('login-error');
+  if(u===CRED.user&&p===CRED.pass){
+    err.classList.remove('show');
+    stats.sessions++;localStorage.setItem('sw_stats',JSON.stringify(stats));
+    document.getElementById('login-page').classList.remove('active');
+    document.getElementById('app-page').classList.add('active');
+    initApp();
+  }else{
+    err.classList.remove('show');void err.offsetWidth;err.classList.add('show');
+    document.getElementById('inp-pass').value='';
+  }
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('login-page').classList.contains('active'))doLogin();});
+function doLogout(){document.getElementById('app-page').classList.remove('active');document.getElementById('login-page').classList.add('active');document.getElementById('inp-user').value='';document.getElementById('inp-pass').value='';}
+
+function initApp(){updateStats();renderHistory();applySettings();setInterval(()=>{const n=new Date();const el=document.getElementById('clock-footer');if(el)el.textContent=n.toTimeString().split(' ')[0];},1000);}
+
+function switchTab(tab){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.getElementById('nav-'+tab).classList.add('active');
+  if(tab==='history')renderHistory();if(tab==='settings')updateStats();
+}
+
+function setMode(mode){
+  currentMode=mode;
+  ['photo','text','both'].forEach(m=>{
+    const b=document.getElementById('mode-'+m);
+    b.style.background=m===mode?'rgba(0,240,255,.08)':'transparent';
+    b.style.color=m===mode?'var(--accent)':'var(--text-dim)';
+  });
+  document.getElementById('photo-panel').style.display=(mode==='photo'||mode==='both')?'block':'none';
+  document.getElementById('prompt-panel').style.display=(mode==='text'||mode==='both')?'block':'none';
+  const labels={photo:'ФОТО → ВИДЕО',text:'ТЕКСТ → ВИДЕО',both:'ФОТО + ТЕКСТ'};
+  document.getElementById('mode-display').textContent=labels[mode];
+  // In text-only mode, expand prompt panel to full width
+  const pp=document.getElementById('prompt-panel');
+  pp.style.gridColumn=(mode==='text')?'1/-1':'';
+}
+
+function handleFile(e){const f=e.target.files[0];if(f)processFile(f);}
+function handleDrop(e){e.preventDefault();document.getElementById('upload-zone').classList.remove('drag');const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))processFile(f);}
+function processFile(file){
+  currentFile=file;
+  document.getElementById('file-name').textContent='// '+file.name+' ('+(file.size/1024).toFixed(1)+' KB)';
+  const r=new FileReader();r.onload=ev=>{const p=document.getElementById('upload-preview');p.src=ev.target.result;p.style.display='block';};r.readAsDataURL(file);
+}
+
+function toggleStyle(el){el.classList.toggle('sel');}
+function getStyles(){return[...document.querySelectorAll('.style-tag.sel')].map(t=>t.textContent).join(', ');}
+
+const TEMPLATES={
+  '🌆 Ночной город':'Панорама ночного мегаполиса, небоскрёбы в неоновом свете, отражения огней в мокром асфальте, медленное движение камеры вниз, кинематографичный стиль, 8K детализация',
+  '🌊 Океанские волны':'Мощные океанские волны разбиваются о скалистый берег на закате, брызги воды в замедленной съёмке, золотое и пурпурное небо, фотореализм',
+  '🚀 Космос':'Полёт сквозь туманность NGC-7293, яркие звёзды и газовые облака фиолетового и синего цвета, камера медленно движется вперёд, эффект гиперпространства, эпично',
+  '🔥 Огненный вихрь':'Вихрь пламени поднимается вверх в тёмном пространстве, огненные частицы разлетаются во все стороны, замедленная съёмка, оранжевый и красный цвета',
+  '🌸 Сакура':'Лепестки сакуры медленно падают в японском саду на рассвете, нежный розовый свет, пруд с отражением деревьев, умиротворённая атмосфера, акварельный стиль',
+  '⚡ Молния':'Грозовая буря над городом, многочисленные молнии освещают ночное небо, камера снимает с высокой точки, таймлапс, синие и белые вспышки',
+  '🤖 Робот':'Гуманоидный робот из нержавеющей стали стоит в разрушенном городе, красные светящиеся глаза, дым и пепел вокруг, кинематографичный ракурс снизу, научная фантастика',
+  '🏔️ Горы':'Эпичный горный пейзаж на рассвете, облака стелются между вершинами, золотой свет окрашивает снежные пики, аэросъёмка, 4K, фотореализм',
+};
+
+function useTemplate(el){
+  const key=el.textContent;
+  const txt=TEMPLATES[key];
+  if(txt){document.getElementById('prompt-input').value=txt;updateCharCount();showNotif('✓ ШАБЛОН ПРИМЕНЁН');}
+}
+
+function updateCharCount(){
+  const v=document.getElementById('prompt-input').value;
+  const el=document.getElementById('char-count');
+  if(el){el.textContent=v.length+' / 500';el.style.color=v.length>400?'var(--warn)':v.length>480?'var(--danger)':'var(--text-dim)';}
+}
+
+const ENHANCERS=[
+  ', кинематографичный стиль, высокая детализация, 8K',
+  ', профессиональное освещение, глубина резкости, фотореализм',
+  ', эпичная атмосфера, динамичная камера, HDR',
+  ', плавное движение, детализированный фон, студийное качество',
+];
+function enhancePrompt(){
+  const ta=document.getElementById('prompt-input');
+  if(!ta.value.trim()){showNotif('⚠ Сначала введите промпт!',true);return;}
+  const add=ENHANCERS[Math.floor(Math.random()*ENHANCERS.length)];
+  if(!ta.value.includes(add.trim().substring(2,20)))ta.value=ta.value.trimEnd()+add;
+  updateCharCount();showNotif('✦ ПРОМПТ УЛУЧШЕН');
+}
+
+// ── RUNWAY ML API KEY ─────────────────────────────────────────────────────────
+const RUNWAY_API_KEY = 'key_a26f773c80ffee5b0f6ce250225d6904cef3273197887a7e28ce85ae2c48536bb70de392390e98159c2e86c162dcec279e5c391138a0ad7f61e499aedf98ed13';
+const RUNWAY_API_BASE = '/.netlify/functions/runway-proxy';
+
+// ── ЛОГИРОВАНИЕ ПРОГРЕССА ─────────────────────────────────────────────────────
+function logStep(msg){
+  const log=document.getElementById('progress-log');
+  const line=document.createElement('div');line.textContent='> '+msg;
+  log.appendChild(line);log.scrollTop=log.scrollHeight;
+}
+function setProgress(p,msg){
+  document.getElementById('progress-bar').style.width=p+'%';
+  document.getElementById('progress-pct').textContent=p+'%';
+  document.getElementById('progress-status').textContent=msg;
+  logStep(msg);
+}
+
+// ── КОНВЕРТАЦИЯ ФАЙЛА В BASE64 ────────────────────────────────────────────────
+function fileToBase64(file){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>res(r.result); // data:image/...;base64,...
+    r.onerror=()=>rej(new Error('Ошибка чтения файла'));
+    r.readAsDataURL(file);
+  });
+}
+
+// ── ОСНОВНАЯ ФУНКЦИЯ ГЕНЕРАЦИИ ────────────────────────────────────────────────
+async function startGeneration(){
+  if(genRunning)return;
+  const prompt=document.getElementById('prompt-input').value.trim();
+  const hasFile=currentFile!==null;
+  if(currentMode==='photo'&&!hasFile){showNotif('⚠ Загрузите изображение!',true);return;}
+  if(currentMode==='text'&&!prompt){showNotif('⚠ Введите промпт!',true);return;}
+  if(currentMode==='both'&&!hasFile&&!prompt){showNotif('⚠ Добавьте фото или промпт!',true);return;}
+
+  genRunning=true;
+  document.getElementById('gen-btn').disabled=true;
+  document.getElementById('output-wrap').classList.remove('show');
+  document.getElementById('progress-wrap').classList.add('show');
+  document.getElementById('progress-bar').style.width='0%';
+  document.getElementById('progress-log').innerHTML='';
+
+  const modelEl=document.getElementById('opt-model');
+  const model=modelEl.options[modelEl.selectedIndex].text;
+  const duration=parseInt(document.getElementById('opt-duration').value)||5;
+  const res=document.getElementById('opt-res').value;
+  const fps=document.getElementById('opt-fps').value;
+  const styles=getStyles();
+  const negPrompt=document.getElementById('negative-prompt')?document.getElementById('negative-prompt').value:'';
+
+  // Runway поддерживает длительность 5 или 10 секунд
+  const runwayDuration=(duration>=10)?10:5;
+  // Runway поддерживает разрешения: 1280x768 (landscape) или 768x1280 (portrait) или 1104x832 и др.
+  const resMap={'1080p':'1280:768','720p':'1280:768','4k':'1280:768','576p':'768:1280'};
+  const runwayRes=resMap[res]||'1280:768';
+
+  // Полный промпт со стилями
+  const fullPrompt=[prompt,styles,negPrompt?'':''].filter(Boolean).join('. ').trim()||'cinematic video';
+
+  try {
+    setProgress(5,'ПОДКЛЮЧЕНИЕ К RUNWAY ML API...');
+    await sleep(400);
+
+    let taskId=null;
+
+    if(currentMode==='text'){
+      // ── TEXT → VIDEO (Gen-3 Alpha Turbo) ──────────────────────────────────
+      setProgress(15,'ОТПРАВКА ЗАПРОСА TEXT-TO-VIDEO...');
+
+      const body={
+        model:'gen3a_turbo',
+        promptText:fullPrompt,
+        duration:runwayDuration,
+        ratio:runwayRes,
+        ...(negPrompt&&{negativePrompt:negPrompt})
+      };
+
+      const resp=await fetch(RUNWAY_API_BASE,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({path:'/text_to_video',method:'POST',body})
+      });
+
+      if(!resp.ok){
+        const err=await resp.json().catch(()=>({}));
+        throw new Error(err.message||`HTTP ${resp.status}: ${resp.statusText}`);
+      }
+
+      const data=await resp.json();
+      taskId=data.id;
+
+    } else {
+      // ── IMAGE → VIDEO (Gen-3 Alpha) ───────────────────────────────────────
+      setProgress(10,'ЧТЕНИЕ ИЗОБРАЖЕНИЯ...');
+      const base64Image=await fileToBase64(currentFile);
+
+      setProgress(20,'ЗАГРУЗКА ИЗОБРАЖЕНИЯ В RUNWAY ML...');
+      const body={
+        model:'gen3a_turbo',
+        promptImage:base64Image,
+        ...(prompt&&{promptText:fullPrompt}),
+        duration:runwayDuration,
+        ratio:runwayRes,
+        ...(negPrompt&&{negativePrompt:negPrompt})
+      };
+
+      const resp=await fetch(RUNWAY_API_BASE,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({path:'/image_to_video',method:'POST',body})
+      });
+
+      if(!resp.ok){
+        const err=await resp.json().catch(()=>({}));
+        throw new Error(err.message||`HTTP ${resp.status}: ${resp.statusText}`);
+      }
+
+      const data=await resp.json();
+      taskId=data.id;
+    }
+
+    setProgress(30,'ЗАДАЧА СОЗДАНА · ID: '+taskId);
+    logStep('RUNWAY ML ОБРАБАТЫВАЕТ ЗАПРОС...');
+
+    // ── POLLING — ожидаем завершения задачи ──────────────────────────────────
+    let videoUrl=null;
+    let attempts=0;
+    const maxAttempts=120; // до 4 минут (каждые 2 сек)
+
+    while(attempts<maxAttempts){
+      await sleep(2000);
+      attempts++;
+
+      const pollResp=await fetch(RUNWAY_API_BASE,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({path:`/tasks/${taskId}`,method:'GET'})
+      });
+
+      if(!pollResp.ok) throw new Error('Ошибка проверки статуса задачи');
+      const taskData=await pollResp.json();
+      const status=taskData.status;
+
+      // Прогресс 30→90 в процессе генерации
+      const progress=Math.min(90, 30 + Math.floor((attempts/maxAttempts)*60));
+      const progressMsgs=['ДИФФУЗИЯ: ГЕНЕРАЦИЯ КАДРОВ...','ОБРАБОТКА ВРЕМЕННЫХ СЛОЁВ...','РЕНДЕРИНГ ВИДЕОПОТОКА...','ПРИМЕНЕНИЕ СТИЛЯ И ЦВЕТОКОРРЕКЦИИ...','ФИНАЛЬНАЯ ОБРАБОТКА...'];
+      setProgress(progress, progressMsgs[attempts%progressMsgs.length]);
+
+      if(status==='SUCCEEDED'){
+        // Runway возвращает массив output с URL
+        videoUrl=taskData.output?.[0]||taskData.artifacts?.[0]?.url||null;
+        if(!videoUrl) throw new Error('Видео URL не найден в ответе API');
+        break;
+      } else if(status==='FAILED'){
+        const reason=taskData.failure||taskData.failureCode||'Неизвестная ошибка';
+        throw new Error('Runway ML: генерация не удалась — '+reason);
+      }
+      // PENDING / RUNNING — продолжаем ждать
+    }
+
+    if(!videoUrl) throw new Error('Превышено время ожидания генерации (4 мин)');
+
+    setProgress(95,'ВИДЕО ГОТОВО — ЗАГРУЗКА...');
+    await sleep(400);
+    setProgress(100,'✓ УСПЕШНО ЗАВЕРШЕНО');
+    await sleep(300);
+
+    finish({prompt:fullPrompt,model,duration:runwayDuration,res,fps,styles,hasFile,videoUrl,taskId});
+
+  } catch(err){
+    genRunning=false;
+    document.getElementById('gen-btn').disabled=false;
+    document.getElementById('progress-wrap').classList.remove('show');
+    logStep('ОШИБКА: '+err.message);
+    showNotif('✖ ОШИБКА: '+err.message,true);
+    console.error('Runway ML error:',err);
+  }
+}
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+// ── ОТОБРАЖЕНИЕ РЕЗУЛЬТАТА ────────────────────────────────────────────────────
+function finish(meta){
+  genRunning=false;
+  document.getElementById('gen-btn').disabled=false;
+  document.getElementById('progress-wrap').classList.remove('show');
+  document.getElementById('output-wrap').classList.add('show');
+
+  // Показываем реальное видео
+  const vcont=document.getElementById('video-container');
+  if(meta.videoUrl){
+    vcont.innerHTML=`<video controls autoplay loop style="width:100%;height:100%;object-fit:contain;" src="${meta.videoUrl}">
+      <p style="color:var(--text-dim);font-family:Share Tech Mono,monospace;font-size:11px;padding:20px;">Ваш браузер не поддерживает тег video.<br><a href="${meta.videoUrl}" style="color:var(--accent);">Открыть видео</a></p>
+    </video>`;
+  }
+
+  const now=new Date();
+  document.getElementById('vid-meta').innerHTML=
+    `<span style="color:var(--accent);">// RUNWAY ML · РЕАЛЬНАЯ ГЕНЕРАЦИЯ</span><br>
+    МОДЕЛЬ: <span style="color:var(--text);">${meta.model}</span><br>
+    ДЛИНА: <span style="color:var(--text);">${meta.duration} сек</span><br>
+    FPS: <span style="color:var(--text);">${meta.fps}</span><br>
+    РАЗРЕШЕНИЕ: <span style="color:var(--text);">${meta.res.toUpperCase()}</span><br>
+    СТИЛЬ: <span style="color:var(--text);">${meta.styles||'—'}</span><br>
+    TASK ID: <span style="color:var(--text-dim);font-size:10px;">${meta.taskId||'—'}</span><br>
+    ДАТА: <span style="color:var(--text);">${now.toLocaleDateString('ru')} ${now.toTimeString().split(' ')[0]}</span><br>
+    СТАТУС: <span style="color:var(--success);">✓ ГОТОВО — RUNWAY ML</span>`;
+
+  const fname='SYNTHWAVE_'+Date.now()+'.mp4';
+  document.getElementById('output-actions').innerHTML=
+    `<button class="btn-action dl" onclick="downloadRealVideo('${meta.videoUrl}','${fname}')">⬇ СКАЧАТЬ MP4</button>
+     <button class="btn-action" onclick="window.open('${meta.videoUrl}','_blank')">↗ ОТКРЫТЬ</button>
+     <button class="btn-action" onclick="shareVideo()">⇧ ПОДЕЛИТЬСЯ</button>
+     <button class="btn-action" onclick="startGeneration()">↺ РЕГЕНЕРИРОВАТЬ</button>`;
+
+  const entry={id:Date.now(),fname,prompt:meta.prompt||'—',model:meta.model,res:meta.res,duration:meta.duration,fps:meta.fps,styles:meta.styles,date:now.toLocaleDateString('ru')+' '+now.toTimeString().split(' ')[0],videoUrl:meta.videoUrl};
+  const stored=JSON.parse(localStorage.getItem('sw_history')||'[]');
+  stored.unshift(entry);if(stored.length>50)stored.pop();
+  localStorage.setItem('sw_history',JSON.stringify(stored));
+  stats.videos++;localStorage.setItem('sw_stats',JSON.stringify(stats));
+  if(settings.notif)showNotif('✓ ВИДЕО УСПЕШНО СОЗДАНО — RUNWAY ML!');
+  if(settings.autodl&&meta.videoUrl)downloadRealVideo(meta.videoUrl,fname);
+}
+
+async function downloadRealVideo(url,fname){
+  showNotif('⬇ СКАЧИВАНИЕ: '+fname);
+  try{
+    const r=await fetch(url);
+    const blob=await r.blob();
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;a.click();
+  }catch(e){
+    // Fallback: открыть в новой вкладке
+    window.open(url,'_blank');
+  }
+}
+
+function downloadFile(fname){
+  // Обратная совместимость (не должна вызываться в реальном режиме)
+  showNotif('⚠ Используйте кнопку СКАЧАТЬ после генерации.',true);
+}
+
+function shareVideo(){
+  if(navigator.share){navigator.share({title:'SYNTHWAVE AI Video',text:'Создано в SYNTHWAVE AI Studio'});}
+  else{navigator.clipboard.writeText(window.location.href).then(()=>showNotif('✓ ССЫЛКА СКОПИРОВАНА'));}
+}
+
+function renderHistory(){
+  const stored=JSON.parse(localStorage.getItem('sw_history')||'[]');
+  document.getElementById('history-count').textContent='// ВСЕГО: '+stored.length+' ГЕНЕРАЦИЙ';
+  if(!stored.length){document.getElementById('history-grid').innerHTML='<div class="history-empty">// ИСТОРИЯ ПУСТА<br><br>Создайте первое видео</div>';return;}
+  document.getElementById('history-grid').innerHTML=stored.map(e=>`
+    <div class="history-card">
+      <div class="history-thumb">▶</div>
+      <div class="history-badge badge-done">ГОТОВО</div>
+      <div class="history-info">
+        <h4>${e.fname}</h4>
+        <p style="margin-bottom:4px;">${e.prompt!=='—'?e.prompt.substring(0,40)+(e.prompt.length>40?'...':''):'(фото)'}</p>
+        <p>${e.model} · ${e.res} · ${e.duration}с</p>
+        <p style="margin-top:6px;font-size:10px;">${e.date}</p>
+      </div>
+    </div>`).join('');
+}
+
+function clearHistory(){if(confirm('Очистить всю историю?')){localStorage.removeItem('sw_history');renderHistory();showNotif('✓ ИСТОРИЯ ОЧИЩЕНА');}}
+
+function toggleSetting(key){settings[key]=!settings[key];document.getElementById('toggle-'+key).classList.toggle('on',settings[key]);localStorage.setItem('sw_settings',JSON.stringify(settings));applySettings();}
+function applySettings(){document.querySelector('.scanlines').style.display=settings.scan?'block':'none';['scan','autodl','notif'].forEach(k=>{const el=document.getElementById('toggle-'+k);if(el)el.classList.toggle('on',settings[k]);});}
+function updateStats(){const s=JSON.parse(localStorage.getItem('sw_stats')||'{"sessions":0,"videos":0}');const e1=document.getElementById('stat-sessions'),e2=document.getElementById('stat-videos');if(e1)e1.textContent=s.sessions;if(e2)e2.textContent=s.videos;}
+
+let nt;function showNotif(msg,isError=false){const n=document.getElementById('notification');n.textContent=msg;n.style.borderColor=isError?'var(--danger)':'var(--success)';n.style.color=isError?'var(--danger)':'var(--success)';n.style.display='block';n.style.animation='none';void n.offsetWidth;n.style.animation='slideIn .4s ease';clearTimeout(nt);nt=setTimeout(()=>{n.style.display='none';},3500);}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  applySettings();
+  const ta=document.getElementById('prompt-input');
+  if(ta)ta.addEventListener('input',updateCharCount);
+});
+</script>
+</body>
+</html>
